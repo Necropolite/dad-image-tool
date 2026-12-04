@@ -48,4 +48,9 @@ def build_ui(window) -> None:
     third_row.pack(fill=X, pady=(8, 0))
     ttk.Button(third_row, text="Open Asteris Email", command=window.open_asteris_email).pack(side=LEFT)
 
+    ttk.Checkbutton(
+        frame, text="Automatically import dropped Keystone emails",
+        variable=window.auto_keystone, command=window.toggle_automatic_keystone,
+    ).pack(anchor="w", pady=(8, 0))
+
     ttk.Label(frame, text=f"Version {APP_VERSION}").pack(anchor="e", pady=(8, 0))

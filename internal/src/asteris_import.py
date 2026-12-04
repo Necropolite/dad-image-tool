@@ -96,7 +96,27 @@ def _copy_downloads(session: Path, incoming: Path) -> int:
     return len(entries)
 
 
-def launch_study(url: str, incoming: Path) -> int:
+def preference_file() -> Path:
+    return Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "DadImageTool" / "auto-keystone-v1"
+
+
+def automatic_enabled() -> bool:
+    try:
+        return preference_file().read_bytes() == b"enabled"
+    except OSError:
+        return False
+
+
+def set_automatic_enabled(enabled: bool) -> None:
+    marker = preference_file()
+    if enabled:
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_bytes(b"enabled")
+    else:
+        marker.unlink(missing_ok=True)
+
+
+def launch_study(url: str, incoming: Path, *, automatic: bool = False) -> int:
     helper = helper_path()
     if not helper.is_file():
         raise ValueError("The Asteris viewer isn’t installed in this build.")
@@ -106,7 +126,10 @@ def launch_study(url: str, incoming: Path) -> int:
     cleaned = False
     try:
         (session / "request.txt").write_text(url, encoding="utf-8")
-        result = subprocess.run([str(helper), str(session)], check=False)
+        command = [str(helper), str(session)]
+        if automatic:
+            command.append("--auto-jpeg")
+        result = subprocess.run(command, check=False, timeout=150 if automatic else None)
         if result.returncode == 1:
             cleaned = True
             return 0
