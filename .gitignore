@@ -10,3 +10,5 @@ Dad-Image-Tool.ico
 __pycache__/
 *.py[cod]
 .pytest_cache/
+internal/asteris-viewer/bin/
+internal/asteris-viewer/obj/

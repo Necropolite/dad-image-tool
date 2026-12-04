@@ -88,6 +88,18 @@ Classic Outlook commonly saves messages as `.msg` files. Dad Image Tool treats M
 
 Save the message locally, then place the `.msg` file in **Drop Client Pictures Here**. Outlook does not need to remain open while Dad Image Tool processes the saved message.
 
+### Radiographs shared through Asteris Keystone
+
+A **View Images** button is a link, not an attachment. Save the Asteris email as an Outlook MSG or EML file.
+
+1. In Dad Image Tool, click **Open Asteris Email** and choose the saved message.
+2. Confirm that you want to open the study. If Asteris asks you to sign in or agree to anything, do that yourself in the study window.
+3. Choose the Asteris **JPEG** download or a ZIP containing JPEGs, then click **Import downloads**. Check **Finished** for the expected number of pictures.
+
+If the built-in viewer is unavailable, open **View Images** in the original email instead and drop the downloaded JPEGs or ZIP into **Drop Client Pictures Here**.
+
+If you only get DICOM files, such as .dcm files or a ZIP that contains them, keep those originals unchanged and use the Asteris viewer. Dad Image Tool does not read DICOM. JPEGs are convenience copies, not replacements for the original study. If JPEG export is unavailable, ask the sender for JPEG copies.
+
 ### Unsupported items
 
 Videos, older `.doc` files, and other unsupported formats are moved to **Needs Attention** rather than deleted.
