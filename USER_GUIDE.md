@@ -173,13 +173,13 @@ Uninstalling removes the application and shortcuts. It does not delete `Pictures
 
 ### Drop a linked Keystone email
 
-Enable **Automatically import dropped Keystone emails** once if you agree to Asteris's terms
-and have permission to access the studies. After that, drop a saved \`.eml\` or \`.msg\`
-containing one supported Asteris Keystone study into the normal drop folder. The app
-uses Keystone's JPEG export and saves the output in Finished, preserving the email and
-source ZIP in Originals Archive. There is no per-study button to press on the normal path.
-You can turn this setting off at any time. The manual **Open Asteris Email** option
-is still available if a link expires or Keystone can't export automatically.
+Drop a saved \`.eml\` or \`.msg\` containing one supported Asteris Keystone study into the
+normal drop folder. No setup, checkbox, or confirmation is needed for a successful
+drop. Dropping a supported email opens its study link and can accept Asteris's terms;
+only drop studies you are authorized to access. The app uses Keystone's JPEG export
+and saves the results in Finished, preserving the email and source ZIP in Originals
+Archive. The manual **Open Asteris Email** option is available if the automatic
+export fails. A link that has expired may require the sender to issue a new share.
 
 Other providers' links are not opened automatically. Export JPEGs or a ZIP from
 their viewer and drop it into the same folder. Attached pictures still use the

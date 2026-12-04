@@ -31,8 +31,6 @@ class KeystoneDrop(unittest.TestCase):
             folder = self.root if name == "APP_ROOT" else self.root / name
             folder.mkdir(exist_ok=True)
             self.resources.enter_context(patch.object(processing, name, folder))
-        self.marker = self.root / "keystone-config"
-        self.resources.enter_context(patch.object(keystone, "preference_file", lambda: self.marker))
 
     def email(self, domain="keystone.asteris.com"):
         msg = EmailMessage()
@@ -44,9 +42,8 @@ class KeystoneDrop(unittest.TestCase):
         f.write_bytes(msg.as_bytes())
         return f
 
-    def test_enabled_drop_produces_jpegs_and_archives_both_sources(self):
+    def test_drop_without_setup_produces_jpegs_and_archives_both_sources(self):
         source = self.email()
-        keystone.set_automatic_enabled(True)
 
         def export(url, inbox, *, automatic):
             self.assertTrue(automatic)
@@ -60,7 +57,7 @@ class KeystoneDrop(unittest.TestCase):
             return 1
 
         with patch.object(keystone, "launch_study", side_effect=export) as run:
-            result = processing.process_sources(DropWorker(), [source], automatic_keystone=True)
+            result = processing.process_sources(DropWorker(), [source])
         self.assertEqual(run.call_count, 1)
         self.assertEqual(result.converted, 4)
         self.assertEqual(len(list(processing.FINISHED.rglob("*.jpg"))), 4)
@@ -68,28 +65,15 @@ class KeystoneDrop(unittest.TestCase):
         self.assertEqual(len(list(processing.ARCHIVE.rglob("*.eml"))), 1)
         self.assertEqual(result.attention_items, 0)
 
-    def test_disabled_not_opened_even_if_previous_scan_was_enabled(self):
-        source = self.email()
-        self.assertFalse(keystone.automatic_enabled())
-        keystone.set_automatic_enabled(True)
-        keystone.set_automatic_enabled(False)
-        with patch.object(keystone, "launch_study") as run:
-            result = processing.process_sources(DropWorker(), [source], automatic_keystone=True)
-        run.assert_not_called()
-        self.assertEqual(result.attention_items, 1)
-        self.assertTrue((processing.NEEDS_ATTENTION / source.name).exists())
-
     def test_lookalike_is_not_opened(self):
-        keystone.set_automatic_enabled(True)
         with patch.object(keystone, "launch_study") as run:
-            processing.process_sources(DropWorker(), [self.email("keystone.asteris.com.example")], automatic_keystone=True)
+            processing.process_sources(DropWorker(), [self.email("keystone.asteris.com.example")])
         run.assert_not_called()
 
     def test_failed_export_keeps_email_and_publishes_no_jpegs(self):
         source = self.email()
-        keystone.set_automatic_enabled(True)
         with patch.object(keystone, "launch_study", side_effect=ValueError("JPEG export unavailable.")):
-            result = processing.process_sources(DropWorker(), [source], automatic_keystone=True)
+            result = processing.process_sources(DropWorker(), [source])
         self.assertEqual(result.converted, 0)
         self.assertEqual(result.attention_items, 1)
         self.assertTrue((processing.NEEDS_ATTENTION / source.name).exists())
@@ -102,9 +86,8 @@ class KeystoneDrop(unittest.TestCase):
             Image.new("RGB", (18, 18), (5, 20, 42)).save(image, format="JPEG")
             msg.add_attachment(image.getvalue(), maintype="image", subtype="jpeg", filename="actual.jpg")
         source.write_bytes(msg.as_bytes())
-        keystone.set_automatic_enabled(True)
         with patch.object(keystone, "launch_study") as run:
-            result = processing.process_sources(DropWorker(), [source], automatic_keystone=True)
+            result = processing.process_sources(DropWorker(), [source])
         run.assert_not_called()
         self.assertEqual(result.converted, 1)
         self.assertEqual(result.attention_items, 0)

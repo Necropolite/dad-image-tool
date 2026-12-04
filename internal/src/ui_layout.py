@@ -23,6 +23,13 @@ def build_ui(window) -> None:
     folder_box.pack(fill=X)
     ttk.Label(folder_box, text=str(INCOMING), wraplength=510).pack(anchor="w")
 
+    ttk.Label(
+        folder_box,
+        text="Dropping a supported Keystone email opens its study link and can accept Asteris's terms. "
+             "Only drop studies you have permission to access.",
+        wraplength=510,
+    ).pack(anchor="w", pady=(6, 0))
+
     window.status = ttk.Label(frame, text="Watching for new pictures...")
     window.status.pack(anchor="w", pady=(14, 5))
     window.progress = ttk.Progressbar(frame, mode="indeterminate")
@@ -47,10 +54,5 @@ def build_ui(window) -> None:
     third_row = ttk.Frame(frame)
     third_row.pack(fill=X, pady=(8, 0))
     ttk.Button(third_row, text="Open Asteris Email", command=window.open_asteris_email).pack(side=LEFT)
-
-    ttk.Checkbutton(
-        frame, text="Automatically import dropped Keystone emails",
-        variable=window.auto_keystone, command=window.toggle_automatic_keystone,
-    ).pack(anchor="w", pady=(8, 0))
 
     ttk.Label(frame, text=f"Version {APP_VERSION}").pack(anchor="e", pady=(8, 0))

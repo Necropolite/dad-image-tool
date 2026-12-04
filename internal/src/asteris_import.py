@@ -96,26 +96,6 @@ def _copy_downloads(session: Path, incoming: Path) -> int:
     return len(entries)
 
 
-def preference_file() -> Path:
-    return Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "DadImageTool" / "auto-keystone-v1"
-
-
-def automatic_enabled() -> bool:
-    try:
-        return preference_file().read_bytes() == b"enabled"
-    except OSError:
-        return False
-
-
-def set_automatic_enabled(enabled: bool) -> None:
-    marker = preference_file()
-    if enabled:
-        marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.write_bytes(b"enabled")
-    else:
-        marker.unlink(missing_ok=True)
-
-
 def launch_study(url: str, incoming: Path, *, automatic: bool = False) -> int:
     helper = helper_path()
     if not helper.is_file():

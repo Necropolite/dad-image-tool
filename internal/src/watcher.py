@@ -3,7 +3,7 @@ from __future__ import annotations
 import queue
 import threading
 from pathlib import Path
-from tkinter import BooleanVar, Tk, filedialog, messagebox
+from tkinter import Tk, filedialog, messagebox
 
 import app
 import asteris_import
@@ -43,7 +43,6 @@ class FolderWatcher(UpdateMixin, Tk):
         self.blocked_items: dict[Path, ItemFingerprint] = {}
         self.busy = False
         self.asteris_running = False
-        self.auto_keystone = BooleanVar(self, value=asteris_import.automatic_enabled())
         self.update_check_running = False
         self._make_folders()
         ui_layout.build_ui(self)
@@ -62,7 +61,7 @@ class FolderWatcher(UpdateMixin, Tk):
                 self.busy = True
                 self.progress.start(12)
                 self.status.config(text=f"Processing {len(ready)} item(s)...")
-                threading.Thread(target=self._process, args=(ready, self.auto_keystone.get()), daemon=True).start()
+                threading.Thread(target=self._process, args=(ready,), daemon=True).start()
         self.after(2500, self._scan)
 
     def _stable_items(self) -> list[Path]:
@@ -113,29 +112,11 @@ class FolderWatcher(UpdateMixin, Tk):
                     previous.unchanged_checks = 0
         return ready
 
-    def _process(self, items: list[Path], auto_keystone: bool) -> None:
-        self.events.put(("done", process_sources(self, items, automatic_keystone=auto_keystone)))
+    def _process(self, items: list[Path]) -> None:
+        self.events.put(("done", process_sources(self, items)))
 
     def _send_status(self, text: str) -> None:
         self.events.put(("status", text))
-
-    def toggle_automatic_keystone(self) -> None:
-        requested = self.auto_keystone.get()
-        if requested and not messagebox.askyesno(
-            "Enable automatic Keystone imports?",
-            "When you drop a saved Asteris Keystone email, the app will open its study link "
-            "and download JPEGs. Opening a link can accept Asteris's terms. Enable this only "
-            "if you agree to those terms and are authorized to access the studies you drop. "
-            "You can turn it off here at any time.",
-            parent=self,
-        ):
-            self.auto_keystone.set(False)
-            return
-        try:
-            asteris_import.set_automatic_enabled(requested)
-        except OSError:
-            self.auto_keystone.set(asteris_import.automatic_enabled())
-            messagebox.showwarning("Automatic Keystone imports", "This preference could not be saved.", parent=self)
 
     def open_asteris_email(self) -> None:
         if self.asteris_running or self.busy:

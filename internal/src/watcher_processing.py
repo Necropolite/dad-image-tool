@@ -33,9 +33,9 @@ class ProcessingSummary:
     outputs: list[Path] = field(default_factory=list)
 
 
-def _convert_source(worker: Worker, source: Path, output_dir: Path, automatic_keystone: bool):
+def _convert_source(worker: Worker, source: Path, output_dir: Path):
     url = None
-    if automatic_keystone and asteris_import.automatic_enabled() and source.suffix.lower() in {".eml", ".msg"}:
+    if source.suffix.lower() in {".eml", ".msg"}:
         try:
             url = asteris_import.share_from_email(source)
         except ValueError:
@@ -77,7 +77,7 @@ def _convert_source(worker: Worker, source: Path, output_dir: Path, automatic_ke
         return result
 
 
-def process_sources(worker: Worker, items: list[Path], *, automatic_keystone: bool = False) -> ProcessingSummary:
+def process_sources(worker: Worker, items: list[Path]) -> ProcessingSummary:
     summary = ProcessingSummary()
     if not items:
         return summary
@@ -87,7 +87,7 @@ def process_sources(worker: Worker, items: list[Path], *, automatic_keystone: bo
     for index, source in enumerate(items, start=1):
         worker._send_status(f"Processing item {index} of {len(items)}: {source.name}")
         try:
-            result = _convert_source(worker, source, batch_output_dir, automatic_keystone)
+            result = _convert_source(worker, source, batch_output_dir)
         except Exception as exc:
             result = app.JobResult(errors=[f"Unexpected processing error: {app.friendly_error(exc)}"])
 
