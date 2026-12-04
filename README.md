@@ -111,13 +111,14 @@ See the [Dad Image Tool User Guide](USER_GUIDE.md) for installation, updates, tr
 
 ### Drop a linked Keystone email
 
-Drop a saved \`.eml\` or \`.msg\` containing one supported Asteris Keystone study into the
+Drop a saved `.eml` or `.msg` containing one supported Asteris Keystone study into the
 normal drop folder. No setup, checkbox, or confirmation is needed for a successful
 drop. Dropping a supported email opens its study link and can accept Asteris's terms;
 only drop studies you are authorized to access. The app uses Keystone's JPEG export
 and saves the results in Finished, preserving the email and source ZIP in Originals
-Archive. The manual **Open Asteris Email** option is available if the automatic
-export fails. A link that has expired may require the sender to issue a new share.
+Archive. If the automatic export fails, use the original email’s **View Images**
+link to export JPEGs or a ZIP, then drop the download into the same folder. An
+expired link may require a new share from the sender.
 
 Linked emails already in the drop folder when the app starts are not opened
 automatically. To import one of those, drop the saved email again with Dad Image Tool

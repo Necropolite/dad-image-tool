@@ -51,8 +51,4 @@ def build_ui(window) -> None:
         command=lambda: window.check_for_updates(silent=False),
     ).pack(side=RIGHT)
 
-    third_row = ttk.Frame(frame)
-    third_row.pack(fill=X, pady=(8, 0))
-    ttk.Button(third_row, text="Open Asteris Email", command=window.open_asteris_email).pack(side=LEFT)
-
     ttk.Label(frame, text=f"Version {APP_VERSION}").pack(anchor="e", pady=(8, 0))

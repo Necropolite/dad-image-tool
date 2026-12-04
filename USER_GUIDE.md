@@ -92,11 +92,9 @@ Save the message locally, then place the `.msg` file in **Drop Client Pictures H
 
 A **View Images** button is a link, not an attachment. Save the Asteris email as an Outlook MSG or EML file.
 
-1. In Dad Image Tool, click **Open Asteris Email** and choose the saved message.
-2. Confirm that you want to open the study. If Asteris asks you to sign in or agree to anything, do that yourself in the study window.
-3. Choose the Asteris **JPEG** download or a ZIP containing JPEGs, then click **Import downloads**. Check **Finished** for the expected number of pictures.
+Drop the saved email into **Drop Client Pictures Here** while the app is running, then look in **Finished** for the JPEGs. No extra button or confirmation is needed for a supported study.
 
-If the built-in viewer is unavailable, open **View Images** in the original email instead and drop the downloaded JPEGs or ZIP into **Drop Client Pictures Here**.
+If automatic export fails, open **View Images** in the original email and drop the downloaded JPEGs or ZIP into **Drop Client Pictures Here**.
 
 If you only get DICOM files, such as .dcm files or a ZIP that contains them, keep those originals unchanged and use the Asteris viewer. Dad Image Tool does not read DICOM. JPEGs are convenience copies, not replacements for the original study. If JPEG export is unavailable, ask the sender for JPEG copies.
 
@@ -173,13 +171,14 @@ Uninstalling removes the application and shortcuts. It does not delete `Pictures
 
 ### Drop a linked Keystone email
 
-Drop a saved \`.eml\` or \`.msg\` containing one supported Asteris Keystone study into the
+Drop a saved `.eml` or `.msg` containing one supported Asteris Keystone study into the
 normal drop folder. No setup, checkbox, or confirmation is needed for a successful
 drop. Dropping a supported email opens its study link and can accept Asteris's terms;
 only drop studies you are authorized to access. The app uses Keystone's JPEG export
 and saves the results in Finished, preserving the email and source ZIP in Originals
-Archive. The manual **Open Asteris Email** option is available if the automatic
-export fails. A link that has expired may require the sender to issue a new share.
+Archive. If the automatic export fails, use the original email’s **View Images**
+link to export JPEGs or a ZIP, then drop the download into the same folder. An
+expired link may require a new share from the sender.
 
 Linked emails already in the drop folder when the app starts are not opened
 automatically. To import one of those, drop the saved email again with Dad Image Tool
