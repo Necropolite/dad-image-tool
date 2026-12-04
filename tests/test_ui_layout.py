@@ -24,6 +24,7 @@ class UiLayoutFeatureTests(unittest.TestCase):
 
     def test_unapproved_auxiliary_features_are_not_present(self) -> None:
         for value in (
+            'text="Open Asteris Email"',
             "feedback_window",
             'text="Feedback"',
             "assistant_launcher",
