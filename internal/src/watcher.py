@@ -3,9 +3,10 @@ from __future__ import annotations
 import queue
 import threading
 from pathlib import Path
-from tkinter import Tk, messagebox
+from tkinter import Tk, filedialog, messagebox
 
 import app
+import asteris_import
 import history_window
 import ui_assets
 import ui_layout
@@ -34,15 +35,18 @@ class FolderWatcher(UpdateMixin, Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title(f"{APP_NAME} {APP_VERSION}")
-        self.geometry("590x360")
-        self.minsize(540, 340)
+        self.geometry("590x440")
+        self.minsize(540, 420)
         ui_assets.apply_window_icon(self)
         self.events: queue.Queue[tuple[str, object]] = queue.Queue()
         self.observations: dict[Path, Observation] = {}
         self.blocked_items: dict[Path, ItemFingerprint] = {}
         self.busy = False
+        self.asteris_running = False
         self.update_check_running = False
         self._make_folders()
+        # Existing queued files can be converted locally, but only a fresh drop opens a study.
+        self.startup_items = set(INCOMING.iterdir())
         ui_layout.build_ui(self)
         self.after(1000, self._scan)
         self.after(200, self._drain_events)
@@ -53,13 +57,13 @@ class FolderWatcher(UpdateMixin, Tk):
             folder.mkdir(parents=True, exist_ok=True)
 
     def _scan(self) -> None:
-        if not self.busy:
+        if not self.busy and not self.asteris_running:
             ready = self._stable_items()
             if ready:
                 self.busy = True
                 self.progress.start(12)
                 self.status.config(text=f"Processing {len(ready)} item(s)...")
-                threading.Thread(target=self._process, args=(ready,), daemon=True).start()
+                threading.Thread(target=self._process, args=(ready, frozenset(self.startup_items.intersection(ready))), daemon=True).start()
         self.after(2500, self._scan)
 
     def _stable_items(self) -> list[Path]:
@@ -72,6 +76,7 @@ class FolderWatcher(UpdateMixin, Tk):
         except OSError:
             return []
 
+        self.startup_items.intersection_update(present)
         for missing in set(self.observations) - present:
             self.observations.pop(missing, None)
         for missing in set(self.blocked_items) - present:
@@ -110,11 +115,46 @@ class FolderWatcher(UpdateMixin, Tk):
                     previous.unchanged_checks = 0
         return ready
 
-    def _process(self, items: list[Path]) -> None:
-        self.events.put(("done", process_sources(self, items)))
+    def _process(self, items: list[Path], local_only: frozenset[Path]) -> None:
+        self.events.put(("done", process_sources(self, items, local_only=local_only)))
 
     def _send_status(self, text: str) -> None:
         self.events.put(("status", text))
+
+    def open_asteris_email(self) -> None:
+        if self.asteris_running or self.busy:
+            return
+        filename = filedialog.askopenfilename(
+            parent=self, title="Select the saved Asteris email",
+            initialdir=str(NEEDS_ATTENTION),
+            filetypes=[("Saved email", "*.eml *.msg")],
+        )
+        if not filename:
+            return
+        try:
+            url = asteris_import.share_from_email(Path(filename))
+        except ValueError as exc:
+            messagebox.showwarning("Open Asteris Email", str(exc), parent=self)
+            return
+        if not messagebox.askyesno(
+            "Open Asteris study",
+            "Open this study in Asteris? The email says opening it accepts Asteris’s terms. "
+            "Choose JPEG in the study viewer, then select Import downloads.",
+            parent=self,
+        ):
+            return
+        self.asteris_running = True
+        self._send_status("Opening Asteris study...")
+
+        def run() -> None:
+            try:
+                count = asteris_import.launch_study(url, INCOMING)
+                self.events.put(("asteris-result", (count, None)))
+            except Exception as exc:
+                message = str(exc) if isinstance(exc, ValueError) else "The study could not be imported."
+                self.events.put(("asteris-result", (0, message)))
+
+        threading.Thread(target=run, daemon=True).start()
 
     def show_history(self) -> None:
         history_window.show_history(self, APP_ROOT)
@@ -127,6 +167,16 @@ class FolderWatcher(UpdateMixin, Tk):
                     self.status.config(text=str(value))
                 elif kind == "done":
                     self._finish(value)
+                elif kind == "asteris-result":
+                    self.asteris_running = False
+                    count, error = value
+                    if error:
+                        self.status.config(text="Asteris import did not complete.")
+                        messagebox.showwarning("Asteris import", error, parent=self)
+                    elif count:
+                        self.status.config(text="Downloaded files are ready for conversion.")
+                    else:
+                        self.status.config(text="Asteris viewer closed without importing.")
                 elif kind == "update-result":
                     info, silent, error = value
                     self._finish_update_check(info, silent, error)

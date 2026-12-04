@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from email import policy
+from html import unescape
+import re
 from email.parser import BytesParser
 from pathlib import Path
 from typing import Callable
@@ -22,6 +24,37 @@ _SUPPORTED_IMAGE_EXTENSIONS = {
 _SUPPORTED_SUFFIXES = set(_SUPPORTED_IMAGE_EXTENSIONS.values()) | {".jpeg"}
 
 
+ASTERIS_DOWNLOAD_HINT = (
+    "These radiographs are linked, not attached. In the original email, choose View Images. "
+    "Download the JPEGs, then drop the JPEGs or their ZIP into Dad Image Tool. "
+    "Keep DICOM originals in the radiograph viewer."
+)
+
+
+def is_asteris_share(body: object) -> bool:
+    if not isinstance(body, str):
+        return False
+    normalized = " ".join(unescape(re.sub(r"<[^>]*>", " ", body)).casefold().split())
+    return "medical images have been shared with you by an asteris customer" in normalized and "view images" in normalized
+
+
+def is_asteris_outlook_decoration(filename: str | None, inline: bool, size: int) -> bool:
+    # A forwarded Outlook message may carry a tiny Word-rendered graphic, not a radiograph.
+    return bool(inline and filename and size <= 4096 and re.fullmatch(r"~wrd[0-9a-f]+\.jpe?g", filename, re.I))
+
+
+def _eml_is_asteris_share(message) -> bool:
+    for part in message.walk():
+        if part.get_content_type() not in {"text/plain", "text/html"} or part.get_content_disposition() == "attachment":
+            continue
+        try:
+            if is_asteris_share(part.get_content()):
+                return True
+        except (LookupError, UnicodeError, ValueError):
+            continue
+    return False
+
+
 def extract_eml_images(source: Path, destination: Path, budget_add: BudgetCallback) -> list[Path]:
     """Extract supported inline and attached MIME images from an EML message in message order."""
     destination.mkdir(parents=True, exist_ok=False)
@@ -32,6 +65,7 @@ def extract_eml_images(source: Path, destination: Path, budget_add: BudgetCallba
     except Exception as exc:
         raise ValueError("the email message could not be opened") from exc
 
+    linked_radiographs = _eml_is_asteris_share(message)
     extracted: list[Path] = []
     sequence = 1
 
@@ -58,6 +92,10 @@ def extract_eml_images(source: Path, destination: Path, budget_add: BudgetCallba
 
         if not isinstance(payload, (bytes, bytearray)) or not payload:
             continue
+        if linked_radiographs and is_asteris_outlook_decoration(
+            filename, bool(part.get('Content-ID')) or part.get_content_disposition() == 'inline', len(payload)
+        ):
+            continue
         image_bytes = bytes(payload)
         budget_add(len(image_bytes))
 
@@ -67,6 +105,8 @@ def extract_eml_images(source: Path, destination: Path, budget_add: BudgetCallba
         extracted.append(target)
         sequence += 1
 
+    if linked_radiographs and not extracted:
+        raise ValueError(ASTERIS_DOWNLOAD_HINT)
     return extracted
 
 

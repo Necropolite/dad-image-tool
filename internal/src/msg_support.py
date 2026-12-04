@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+from contextlib import suppress
 from io import BytesIO
 from pathlib import Path
 from typing import Callable
 
 import extract_msg
 from PIL import Image, UnidentifiedImageError
+
+from email_support import ASTERIS_DOWNLOAD_HINT, is_asteris_outlook_decoration, is_asteris_share
 
 BudgetCallback = Callable[[int], None]
 
@@ -52,6 +55,16 @@ def extract_msg_images(source: Path, destination: Path, budget_add: BudgetCallba
     extracted: list[Path] = []
     sequence = 1
     try:
+        linked_radiographs = False
+        for field in ('body', 'htmlBody'):
+            with suppress(Exception):
+                body = getattr(message, field, None)
+                if isinstance(body, bytes):
+                    body = body.decode('utf-8', errors='replace')
+                if is_asteris_share(body):
+                    linked_radiographs = True
+                    break
+
         for attachment in message.attachments:
             try:
                 payload = attachment.data
@@ -74,6 +87,11 @@ def extract_msg_images(source: Path, destination: Path, budget_add: BudgetCallba
             mimetype = str(getattr(attachment, "mimetype", "") or "").strip().lower()
             extension = str(getattr(attachment, "extension", "") or "").strip().lower()
 
+            if linked_radiographs and is_asteris_outlook_decoration(
+                filename, bool(content_id or getattr(attachment, 'hidden', False)), len(payload)
+            ):
+                continue
+
             suffix = _image_suffix(filename, extension, mimetype, image_bytes)
             if suffix is None:
                 continue
@@ -90,6 +108,8 @@ def extract_msg_images(source: Path, destination: Path, budget_add: BudgetCallba
         except Exception:
             pass
 
+    if linked_radiographs and not extracted:
+        raise ValueError(ASTERIS_DOWNLOAD_HINT)
     return extracted
 
 

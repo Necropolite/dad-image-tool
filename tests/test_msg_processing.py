@@ -102,6 +102,26 @@ class MsgProcessingTests(DadImageToolTestCase):
         self.assertTrue(result.errors)
 
 
+    def test_forwarded_asteris_share_does_not_convert_only_the_outlook_decoration(self) -> None:
+        decoration = self.make_image(self.root / "source" / "tag.jpg", image_format="JPEG", size=(12, 12))
+        source = self.root / "share.msg"
+        source.write_bytes(b"synthetic-msg-placeholder")
+        message = _FakeMessage([_FakeAttachment(
+            decoration.read_bytes(), name="~WRD0130.jpg", content_id="decoration@example.invalid",
+        )])
+        message.body = (
+            "Medical images have been shared with you by an Asteris customer. "
+            "View Images https://example.invalid/private-placeholder"
+        )
+        with patch.object(msg_support.extract_msg, "openMsg", return_value=message):
+            result = self.process(source)
+        self.assertTrue(message.closed)
+        self.assertEqual(result.converted, 0)
+        self.assertIsNone(result.output_dir)
+        self.assertIn("Download the JPEGs", result.errors[0])
+        self.assertNotIn("example.invalid", result.errors[0])
+
+
 if __name__ == "__main__":
     import unittest
 

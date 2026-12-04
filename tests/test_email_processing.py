@@ -83,6 +83,54 @@ class EmailProcessingTests(DadImageToolTestCase):
         self.assertTrue(result.errors)
 
 
+    def test_asteris_share_with_only_outlook_decoration_needs_attention(self) -> None:
+        decoration = self.make_image(self.root / "source" / "tag.jpg", image_format="JPEG", size=(12, 12))
+        message = EmailMessage()
+        message.set_content(
+            '<p>Medical images have been shared with you by an <b>Asteris</b> customer.</p>'
+            '<a href="https://example.invalid/private-placeholder">View Images</a>',
+            subtype="html",
+        )
+        message.add_related(
+            decoration.read_bytes(), maintype="image", subtype="jpeg",
+            cid="<decoration@example.invalid>", filename="~WRD0130.jpg", disposition="inline",
+        )
+        source = self.root / "share.eml"
+        source.write_bytes(message.as_bytes())
+        result = self.process(source)
+        self.assertEqual(result.converted, 0)
+        self.assertIsNone(result.output_dir)
+        self.assertIn("Download the JPEGs", result.errors[0])
+        self.assertNotIn("example.invalid", result.errors[0])
+
+        message.add_attachment(
+            decoration.read_bytes(), maintype="image", subtype="jpeg", filename="actual-copy.jpg",
+        )
+        attached = self.root / "share-with-copy.eml"
+        attached.write_bytes(message.as_bytes())
+        result = self.process(attached)
+        self.assertEqual(result.converted, 1)
+        self.assertEqual(result.errors, [])
+        self.assertTrue((result.output_dir / "share-with-copy" / "001-actual-copy.jpg").is_file())
+
+    def test_downloaded_zip_of_four_jpegs_produces_four_outputs(self) -> None:
+        archive = self.root / "downloaded-images.zip"
+        with zipfile.ZipFile(archive, "w") as bundle:
+            for number in range(1, 5):
+                source = self.make_image(
+                    self.root / "source" / f"view-{number}.jpg", image_format="JPEG", size=(31 + number, 25),
+                )
+                bundle.write(source, f"view-{number}.jpg")
+        result = self.process(archive)
+        self.assertEqual(result.converted, 4)
+        self.assertEqual(result.errors, [])
+        sizes = []
+        for output in sorted(result.output_dir.rglob("*.jpg")):
+            with Image.open(output) as converted:
+                sizes.append(converted.size)
+        self.assertEqual(sizes, [(32, 25), (33, 25), (34, 25), (35, 25)])
+
+
 if __name__ == "__main__":
     import unittest
 

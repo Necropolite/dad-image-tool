@@ -53,7 +53,9 @@ jobs:
         run: |
           python internal/src/build_version_info.py version_info.txt
           python internal/src/build_icon.py Dad-Image-Tool.ico
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name "Dad Image Tool" --icon "Dad-Image-Tool.ico" --version-file "version_info.txt" --collect-all pillow_heif --collect-all zipfile64 --collect-all inflate64 --collect-all pymupdf --collect-all extract_msg internal/src/main.py
+          dotnet build internal/asteris-viewer/AsterisViewer.csproj -c Release -o build/asteris-viewer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m PyInstaller --add-data 'build/asteris-viewer;asteris-viewer' --noconfirm --clean --onedir --windowed --name "Dad Image Tool" --icon "Dad-Image-Tool.ico" --version-file "version_info.txt" --collect-all pillow_heif --collect-all zipfile64 --collect-all inflate64 --collect-all pymupdf --collect-all extract_msg internal/src/main.py
 
       - name: Smoke-test packaged Dad Image Tool
         shell: pwsh
