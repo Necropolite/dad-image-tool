@@ -119,6 +119,10 @@ and saves the results in Finished, preserving the email and source ZIP in Origin
 Archive. The manual **Open Asteris Email** option is available if the automatic
 export fails. A link that has expired may require the sender to issue a new share.
 
+Linked emails already in the drop folder when the app starts are not opened
+automatically. To import one of those, drop the saved email again with Dad Image Tool
+running. Attached images still convert normally on startup.
+
 Other providers' links are not opened automatically. Export JPEGs or a ZIP from
 their viewer and drop it into the same folder. Attached pictures still use the
 ordinary conversion workflow.

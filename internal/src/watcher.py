@@ -45,6 +45,8 @@ class FolderWatcher(UpdateMixin, Tk):
         self.asteris_running = False
         self.update_check_running = False
         self._make_folders()
+        # Existing queued files can be converted locally, but only a fresh drop opens a study.
+        self.startup_items = set(INCOMING.iterdir())
         ui_layout.build_ui(self)
         self.after(1000, self._scan)
         self.after(200, self._drain_events)
@@ -61,7 +63,7 @@ class FolderWatcher(UpdateMixin, Tk):
                 self.busy = True
                 self.progress.start(12)
                 self.status.config(text=f"Processing {len(ready)} item(s)...")
-                threading.Thread(target=self._process, args=(ready,), daemon=True).start()
+                threading.Thread(target=self._process, args=(ready, frozenset(self.startup_items.intersection(ready))), daemon=True).start()
         self.after(2500, self._scan)
 
     def _stable_items(self) -> list[Path]:
@@ -74,6 +76,7 @@ class FolderWatcher(UpdateMixin, Tk):
         except OSError:
             return []
 
+        self.startup_items.intersection_update(present)
         for missing in set(self.observations) - present:
             self.observations.pop(missing, None)
         for missing in set(self.blocked_items) - present:
@@ -112,8 +115,8 @@ class FolderWatcher(UpdateMixin, Tk):
                     previous.unchanged_checks = 0
         return ready
 
-    def _process(self, items: list[Path]) -> None:
-        self.events.put(("done", process_sources(self, items)))
+    def _process(self, items: list[Path], local_only: frozenset[Path]) -> None:
+        self.events.put(("done", process_sources(self, items, local_only=local_only)))
 
     def _send_status(self, text: str) -> None:
         self.events.put(("status", text))

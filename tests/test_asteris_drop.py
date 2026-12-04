@@ -91,3 +91,11 @@ class KeystoneDrop(unittest.TestCase):
         run.assert_not_called()
         self.assertEqual(result.converted, 1)
         self.assertEqual(result.attention_items, 0)
+
+    def test_old_email_in_startup_queue_does_not_open_share(self):
+        source = self.email()
+        with patch.object(keystone, "launch_study") as run:
+            result = processing.process_sources(DropWorker(), [source], local_only=frozenset({source}))
+        run.assert_not_called()
+        self.assertEqual(result.attention_items, 1)
+        self.assertTrue((processing.NEEDS_ATTENTION / source.name).exists())
